@@ -4,17 +4,27 @@ Personal config, laid out as [GNU Stow](https://www.gnu.org/software/stow/) pack
 folder mirrors `$HOME`). This is a **non-Nix mirror** of my NixOS setup, so I can move to another distro
 (Arch/Fedora/Debian/...) without rebuilding it from scratch. The source of truth while I'm on NixOS is the private
 `nixos-config` repo (`home/*.nix`); the files here were generated from it (waybar JSON/CSS straight from the
-evaluated config, the Hyprland Lua verbatim). Last synced from `nixos-config` at `32a977d` (2026-11-19); re-sync
+evaluated config, the Hyprland Lua verbatim). Last synced from `nixos-config` at `4c75ac5` (2026-12-10); re-sync
 by hand when the Nix config changes, since nothing automates it.
 
 ```sh
 git clone https://github.com/harisbal/dotfiles ~/dotfiles && cd ~/dotfiles
-stow hypr waybar swayosd ghostty kitty fish tmux nvim git npm starship claude
+stow --no-folding hypr waybar swayosd ghostty bin kitty fish tmux nvim git npm starship claude
+
+# per machine: copy one hostcfg/<name>/.config/hypr/host.lua into place (scale, laptop lid, brightness)
+stow -d hostcfg -t ~ --no-folding ubuntu     # or desktop / laptop; edit it for your machine
 ```
+
+On **Ubuntu 26.04** (Hyprland >= 0.55 is not packaged): `packages.tsv` lists the apt packages and
+`scripts/build-hyprland.sh` builds Hyprland and its libraries from source (`PREFIX=/usr/local` by default,
+sudo is used when needed; also builds hyprland-guiutils). Run it before stowing. Use `stow --no-folding`
+for `hypr` so `host.lua` can sit beside the shared files. The full Ubuntu bootstrap (`install.sh`, login
+sessions, systemd user units) lives in `nixos-config`; this repo only carries the stow packages.
 
 | package | what | notes |
 |---|---|---|
-| `hypr` | Hyprland (`hyprland.lua`), hypridle, hyprpaper, `compact-workspaces`, wallpaper | needs Hyprland >= 0.55 (Lua config). `SUPER+SHIFT+C` renumbers non-empty workspaces to 1..n. Closing the lid turns `eDP-1` off while an external monitor is connected |
+| `hypr` | Hyprland (`hyprland.lua`), hypridle, hyprpaper, wallpaper; per-machine `host.lua` from `hostcfg/` | needs Hyprland >= 0.55 (Lua config). `SUPER+SHIFT+C` renumbers non-empty workspaces to 1..n. Closing the lid turns `eDP-1` off while an external monitor is connected |
+| `bin` | `compact-workspaces` (`SUPER+SHIFT+C`), `yk-askpass` (needs `zenity`) | `~/.local/bin` must be on `PATH` |
 | `waybar` | top bar, transopt.io teal + orange; bluetooth module opens blueman | font: MesloLGS Nerd Font |
 | `swayosd` | volume/brightness popup style (`~/.config/swayosd/style.css`) | `swayosd-server` is started from `hyprland.lua` |
 | `ghostty`, `kitty` | terminals, Catppuccin Mocha, 0.92 opacity | |

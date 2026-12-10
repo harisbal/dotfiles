@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# needs: jq (hyprctl comes with Hyprland)
 # Renumber non-empty workspaces to 1..n in their current order, so empty ones
 # end up at the end. Windows are moved with hyprctl (Lua dispatchers, Hyprland >= 0.55).
 # Targets are always <= sources and processed ascending, so nothing collides.

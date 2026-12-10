@@ -1,9 +1,15 @@
+/* theme:begin */
+@define-color base     #16282c;
 @define-color mantle   #0f1e21;
+@define-color surface0 #1d3a3f;
 @define-color surface1 #234852;
 @define-color overlay  #7a8f8c;
 @define-color text     #e6ece9;
+@define-color subtext  #a3b6b3;
 @define-color teal     #3a8f93;
 @define-color orange   #ff7a3d;
+@define-color red      #f38ba8;
+/* theme:end */
 
 window#osd {
   border-radius: 14px;

@@ -2,16 +2,39 @@ local mod      = "SUPER"
 local terminal = "ghostty"
 local menu     = "wofi --show drun"
 
-hl.monitor({ output = "", mode = "preferred", position = "auto", scale = 1.25 })
+-- Per-machine settings live in ~/.config/hypr/host.lua (stow package hostcfg/<host>, not shared).
+-- It returns a table; every key is optional:
+--   scale          monitor scale for all outputs (default 1)
+--   laptop_output  internal panel name, e.g. "eDP-1"; enables the lid-switch logic (default: off)
+--   lid_state      path of the ACPI lid state file (default /proc/acpi/button/lid/LID0/state)
+--   brightness     panel brightness to set at login, e.g. "30%" (default: leave alone)
+--   setup          function() run at the end for host-only binds / env / exec_cmd
+local host = {}
+do
+  local path = os.getenv("HOME") .. "/.config/hypr/host.lua"
+  local f = io.open(path, "r")
+  if f then
+    f:close()
+    local ok, res = pcall(dofile, path)
+    if ok and type(res) == "table" then
+      host = res
+    else
+      hl.exec_cmd("notify-send -u critical 'Hyprland host.lua' " .. string.format("%q", tostring(res)))
+    end
+  end
+end
+local scale = host.scale or 1
+
+hl.monitor({ output = "", mode = "preferred", position = "auto", scale = scale })
 
 -- Lid closed -> turn the laptop panel off so everything moves to the
 -- external screen; lid open -> bring it back. Only disables eDP-1 when
 -- another monitor is connected (logind ignores the lid while docked, so
 -- the machine stays awake). Also applied at config load, so a reload or
 -- login with the lid already shut doesn't re-light the panel.
-local laptop = "eDP-1"
+local laptop = host.laptop_output
 local function lid_closed()
-  local f = io.open("/proc/acpi/button/lid/LID0/state", "r")
+  local f = io.open(host.lid_state or "/proc/acpi/button/lid/LID0/state", "r")
   if not f then return false end
   local s = f:read("*a"); f:close()
   return s:find("closed") ~= nil
@@ -22,20 +45,31 @@ local function has_external()
   end
   return false
 end
+-- Only re-enable the panel if we disabled it. Re-issuing the monitor rule on
+-- every lid open forces a modeset (even with no external screen) and once left
+-- the panel dark behind hyprlock.
+local laptop_disabled = false
 local function laptop_off()
-  if has_external() then hl.monitor({ output = laptop, disabled = true }) end
+  if has_external() then
+    hl.monitor({ output = laptop, disabled = true })
+    laptop_disabled = true
+  end
 end
 local function laptop_on()
-  hl.monitor({ output = laptop, mode = "preferred", position = "auto", scale = 1.25 })
+  if not laptop_disabled then return end
+  laptop_disabled = false
+  hl.monitor({ output = laptop, mode = "preferred", position = "auto", scale = scale })
 end
-hl.bind("switch:on:Lid Switch",  laptop_off, { locked = true })
-hl.bind("switch:off:Lid Switch", laptop_on,  { locked = true })
-if lid_closed() then laptop_off() end
+if laptop then
+  hl.bind("switch:on:Lid Switch",  laptop_off, { locked = true })
+  hl.bind("switch:off:Lid Switch", laptop_on,  { locked = true })
+  if lid_closed() then laptop_off() end
+end
 
 hl.config({
   input = {
     kb_layout    = "us,gr",
-    kb_options   = "grp:alt_shift_toggle",
+    kb_options   = "grp:alt_shift_toggle,grp:win_space_toggle",
     follow_mouse = 1,
     touchpad = {
       natural_scroll = true,
@@ -49,8 +83,8 @@ hl.config({
     border_size = 2,
     col = {
       -- solid orange for the focused window (transopt.io brand accent), dim for the rest
-      active_border   = "rgba(ff7a3dcc)",
-      inactive_border = "rgba(23485280)",
+      active_border   = "rgba(ff7a3dcc)", -- theme:orange
+      inactive_border = "rgba(23485280)", -- theme:surface1
     },
     layout = "dwindle",
   },
@@ -71,9 +105,16 @@ hl.config({
   -- instead of depending on which side of it the cursor is on.
   dwindle = { force_split = 2, preserve_split = true },
 
+  -- a lone window is shrunk to this aspect ratio and centered (moved from dwindle in 0.57)
+  layout = { single_window_aspect_ratio = { 16, 9 } },
+
   animations = { enabled = true },
 
   misc = { disable_hyprland_logo = true },
+
+  -- XWayland apps (Steam, VLC) render at 1x instead of being upscaled to 1.25 (blurry).
+  -- Steam scales its own UI instead via STEAM_FORCE_DESKTOPUI_SCALING (modules/extras.nix).
+  xwayland = { force_zero_scaling = true },
 })
 
 -- smooth, short animations
@@ -94,9 +135,16 @@ hl.layer_rule({
   ignore_alpha = 0.2,
 })
 
+-- the ChatGPT app (XWayland) maximizes itself on launch; ignore that request
+hl.window_rule({
+  name  = "chatgpt-no-maximize",
+  match = { class = "^Chatgpt$" },
+  suppress_event = "maximize",
+})
+
 -- launch / session
 hl.bind(mod .. " + Return", hl.dsp.exec_cmd(terminal))
-hl.bind(mod .. " + Space",  hl.dsp.exec_cmd(menu))
+hl.bind(mod .. " + D",      hl.dsp.exec_cmd(menu))
 hl.bind(mod .. " + E",      hl.dsp.exec_cmd("dolphin"))
 hl.bind(mod .. " + Escape", hl.dsp.exec_cmd("hyprlock"))
 hl.bind(mod .. " + SHIFT + E", hl.dsp.exec_cmd("uwsm stop"))
@@ -158,13 +206,15 @@ end
 hl.bind(mod .. " + SHIFT + C", hl.dsp.exec_cmd("compact-workspaces"))
 
 -- vim-style workspace nav: mod+SHIFT+H/L = previous/next existing, J = first, K = last
--- (also: mod+Tab, mod+SHIFT+Tab, mod+scroll for previous/next)
+-- (also: mod+. / mod+, , mod+Tab, mod+SHIFT+Tab, mod+scroll for next/previous)
 hl.bind(mod .. " + SHIFT + L",    hl.dsp.focus({ workspace = "e+1" }))
 hl.bind(mod .. " + SHIFT + H",    hl.dsp.focus({ workspace = "e-1" }))
 hl.bind(mod .. " + SHIFT + J",    hl.dsp.exec_cmd([[sh -c 'hyprctl dispatch "hl.dsp.focus({ workspace = $(hyprctl workspaces -j | jq "[.[].id | select(. > 0)] | min") })"']]))
 hl.bind(mod .. " + SHIFT + K",    hl.dsp.exec_cmd([[sh -c 'hyprctl dispatch "hl.dsp.focus({ workspace = $(hyprctl workspaces -j | jq "[.[].id] | max") })"']]))
 hl.bind(mod .. " + Tab",          hl.dsp.focus({ workspace = "e+1" }))
 hl.bind(mod .. " + SHIFT + Tab",  hl.dsp.focus({ workspace = "e-1" }))
+hl.bind(mod .. " + period",       hl.dsp.focus({ workspace = "e+1" }))
+hl.bind(mod .. " + comma",        hl.dsp.focus({ workspace = "e-1" }))
 hl.bind(mod .. " + mouse_down",   hl.dsp.focus({ workspace = "e+1" }))
 hl.bind(mod .. " + mouse_up",     hl.dsp.focus({ workspace = "e-1" }))
 
@@ -184,15 +234,10 @@ hl.bind(mod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
 hl.bind(mod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
 -- autostart
--- (on NixOS these are home-manager systemd user services; elsewhere start them here)
 hl.on("hyprland.start", function()
   hl.exec_cmd("wl-paste --watch cliphist store")
-  hl.exec_cmd("waybar")
-  hl.exec_cmd("hyprpaper")
-  hl.exec_cmd("hypridle")
-  hl.exec_cmd("dunst")
-  hl.exec_cmd("swayosd-server --top-margin 0.85")
-  hl.exec_cmd("systemctl --user start hyprpolkitagent")
-  hl.exec_cmd("nm-applet --indicator")
-  hl.exec_cmd("blueman-applet")
+  if host.brightness then hl.exec_cmd("brightnessctl set " .. host.brightness) end
 end)
+
+if host.setup then host.setup() end
+

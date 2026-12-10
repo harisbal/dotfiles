@@ -1,4 +1,5 @@
 /* transopt.io brand, dark mode: deep teal + orange on teal-black surfaces */
+/* theme:begin */
 @define-color base     #16282c;
 @define-color mantle   #0f1e21;
 @define-color surface0 #1d3a3f;
@@ -9,6 +10,7 @@
 @define-color teal     #3a8f93;
 @define-color orange   #ff7a3d;
 @define-color red      #f38ba8;
+/* theme:end */
 
 * {
   font-family: "MesloLGS Nerd Font", sans-serif;

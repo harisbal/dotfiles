@@ -21,6 +21,7 @@ require("lazy").setup({
   "folke/which-key.nvim",
   "nvim-lualine/lualine.nvim",
   "stevearc/oil.nvim",
+  { "nvim-neo-tree/neo-tree.nvim", branch = "v3.x", dependencies = { "nvim-lua/plenary.nvim", "MunifTanjim/nui.nvim", "nvim-tree/nvim-web-devicons" } },
   { "catppuccin/nvim", name = "catppuccin", priority = 1000 },
   "mfussenegger/nvim-dap",
   "mfussenegger/nvim-dap-python",
@@ -149,7 +150,11 @@ if ok then
   vim.keymap.set("n", "<leader>d", tb.diagnostics, { desc = "Diagnostics" })
 end
 vim.keymap.set("n", "-", "<cmd>Oil<cr>", { desc = "File browser" })
-vim.keymap.set("n", "<leader>e", "<cmd>Oil<cr>", { desc = "File browser" })
+-- Sidebar file explorer (neo-tree): <leader>e toggles it, it stays open until toggled off.
+pcall(function()
+  require("neo-tree").setup({ filesystem = { follow_current_file = { enabled = true } } })
+end)
+vim.keymap.set("n", "<leader>e", "<cmd>Neotree toggle<cr>", { desc = "File explorer (sidebar)" })
 vim.keymap.set("n", "<Esc>", "<cmd>nohlsearch<cr>")
 if ok then
   vim.keymap.set("n", "<leader>fr", tb.oldfiles, { desc = "Recent files" })
@@ -278,8 +283,12 @@ pcall(function()
     { "<leader>c", group = "code" },
     { "<leader>t", group = "toggle / trouble" },
     { "<leader>S", group = "sessions" },
+    { "<leader>u", group = "ui toggles" },
   })
 end)
+
+-- LazyVim-style toggle: <leader>uw flips line wrapping.
+vim.keymap.set("n", "<leader>uw", "<cmd>set wrap!<cr>", { desc = "Toggle wrap" })
 
 -- Small quality-of-life autocmds.
 local aug = vim.api.nvim_create_augroup("user_qol", { clear = true })

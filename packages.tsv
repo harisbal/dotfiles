@@ -1,0 +1,82 @@
+# Packages for the Hyprland setup on Ubuntu 26.04. Columns: kind, name, why.
+# kind: apt = runtime package, build = needed only to compile Hyprland (scripts/build-hyprland.sh)
+apt	stow	links dotfiles/ and hostcfg/ into $HOME
+apt	waybar	bar
+apt	hypridle	idle / lock / sleep
+apt	hyprlock	lock screen
+apt	hyprpaper	wallpaper
+apt	hyprpolkitagent	polkit agent
+apt	swayosd	volume/brightness popup
+apt	wofi	launcher, clipboard picker
+apt	dunst	notifications
+apt	ghostty	terminal
+apt	grim	screenshots
+apt	slurp	region picker
+apt	swappy	screenshot editor
+apt	wl-clipboard	wl-copy / wl-paste
+apt	cliphist	clipboard history
+apt	brightnessctl	panel brightness
+apt	playerctl	media keys
+apt	wlogout	power menu
+apt	jq	compact-workspaces
+apt	zenity	dialogs
+apt	uwsm	session manager (Super+Shift+E = uwsm stop)
+apt	xdg-desktop-portal-hyprland	screen sharing
+apt	network-manager-gnome	nm-applet tray icon
+apt	libnotify-bin	notify-send
+build	git	sources
+build	cmake	Hyprland and its libraries
+build	ninja-build	
+build	meson	wayland, wayland-protocols
+build	pkg-config	
+build	liblua5.5-dev	Hyprland >= 0.55 Lua config
+build	libglaze-dev	
+build	glslang-dev	
+build	glslang-tools	glslang CMake files expect /usr/bin/glslang
+build	libdisplay-info-dev	
+build	libpugixml-dev	
+build	libseat-dev	
+build	libinput-dev	
+build	libwayland-dev	
+build	libpixman-1-dev	
+build	libdrm-dev	
+build	libgbm-dev	
+build	libudev-dev	
+build	libzip-dev	
+build	libcairo2-dev	
+build	librsvg2-dev	
+build	libtomlplusplus-dev	
+build	libpango1.0-dev	
+build	libjpeg-dev	
+build	libwebp-dev	
+build	libmagic-dev	
+build	libpng-dev	
+build	libjxl-dev	
+build	libheif-dev	
+build	libgif-dev	
+build	libxkbcommon-dev	
+build	libxcursor-dev	
+build	libeis-dev	
+build	libre2-dev	
+build	libmuparser-dev	
+build	liblcms2-dev	
+build	libcanberra-dev	
+build	libffi-dev	
+build	libudis86-dev	
+build	libxcb-composite0-dev	
+build	libxcb-ewmh-dev	
+build	libxcb-icccm4-dev	
+build	libxcb-render-util0-dev	
+build	libxcb-res0-dev	
+build	libxcb-xfixes0-dev	
+build	libxcb-xinput-dev	
+build	libxcb-errors-dev	
+build	libxcb-render0-dev	
+build	libxcb-util-dev	
+build	libxkbcommon-x11-dev	
+build	libgl-dev	
+build	libgles-dev	
+build	libegl-dev	
+build	libopengl-dev	
+build	libsystemd-dev	
+build	libglib2.0-dev	

@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# ssh calls this with the prompt text as $1 and SSH_ASKPASS_PROMPT = confirm | none | (unset = secret).
+# YubiKey SSH (id_ed25519_sk, PIN + touch): programs without a terminal (Claude Code running `git push`)
+# get the PIN prompt as a desktop window, so the user types the PIN and the model never sees it.
+# ssh only uses SSH_ASKPASS when there is no tty, so normal terminal use is unchanged. needs: zenity
+Z=zenity
+case "${SSH_ASKPASS_PROMPT:-secret}" in
+  none)    exec "$Z" --info --title "YubiKey" --no-wrap --text "$1" ;; # touch reminder; ssh closes it
+  confirm) exec "$Z" --question --title "SSH" --no-wrap --text "$1" ;;
+  *) case "$1" in
+       [Uu]sername*) exec "$Z" --entry --title "Git" --text "$1" ;;
+       *)            exec "$Z" --entry --hide-text --title "YubiKey / SSH" --text "$1" ;;
+     esac ;;
+esac
